@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PDF Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      background: rgba(0,0,0,0.6);
+      padding: 10px 15px;
+      border-radius: 10px;
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: #fff;
+      border: none;
+      padding: 8px 12px;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    button:hover {
+      background: #ddd;
+    }
+  </style>
+</head>
+
+<body>
+
+<canvas id="pdf-render"></canvas>
+
+<div class="controls">
+  <button onclick="prevPage()">Prev</button>
+  <span id="page-info"></span>
+  <button onclick="nextPage()">Next</button>
+</div>
+
+<script>
+  const url = "ipdc2.pdf"; // c
+
+  let pdfDoc = null,
+      pageNum = 1,
+      canvas = document.getElementById("pdf-render"),
+      ctx = canvas.getContext("2d");
+
+  pdfjsLib.getDocument(url).promise.then(pdf => {
+    pdfDoc = pdf;
+    renderPage(pageNum);
+  });
+
+  function renderPage(num) {
+    pdfDoc.getPage(num).then(page => {
+      const viewport = page.getViewport({ scale: 1.5 });
+      canvas.height = viewport.height;
+      canvas.width = viewport.width;
+
+      const renderContext = {
+        canvasContext: ctx,
+        viewport: viewport
+      };
+
+      page.render(renderContext);
+
+      document.getElementById("page-info").innerText =
+        `Page ${num} / ${pdfDoc.numPages}`;
+    });
+  }
+
+  function nextPage() {
+    if (pageNum >= pdfDoc.numPages) return;
+    pageNum++;
+    renderPage(pageNum);
+  }
+
+  function prevPage() {
+    if (pageNum <= 1) return;
+    pageNum--;
+    renderPage(pageNum);
+  }
+
+  // Disable right-click
+  document.addEventListener("contextmenu", event => event.preventDefault());
+
+  // Disable key shortcuts (basic protection)
+  document.addEventListener("keydown", function(e) {
+    if (e.ctrlKey && (e.key === 's' || e.key === 'p')) {
+      e.preventDefault();
+    }
+  });
+</script>
+
+</body>
+</html>
